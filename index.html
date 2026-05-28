@@ -1,0 +1,1543 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TradeLedger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<!-- Se añade la tipografía Poppins para el título -->
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;700&display=swap" rel="stylesheet" />
+<style>
+:root {
+  --bg: #ffffff;
+  --card: #ffffff; --panel: #ffffff; --text: #1b1b1b; --muted: #72706c;
+  --border: #ececeb; --shadow: 0 18px 40px rgba(15,15,15,0.05);
+  --profit: #13a67b; --profit-bg: #edfdf7;
+  --warn: #d9730d; --warn-bg: #fff7ed;
+  --danger: #e03e3e; --danger-bg: #fff1f1;
+  --neutral: #2e82d1; --neutral-bg: #f4f9ff;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; }
+body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 12px; transition: background 0.2s, color 0.2s; position: relative; overflow-x: hidden; }
+.app { width: 100%; max-width: 1400px; background: var(--card); border: 1px solid var(--border); border-radius: 24px; box-shadow: var(--shadow); overflow: hidden; position: relative; z-index: 1; }
+.header { display: flex; flex-direction: column; gap: 14px; padding: 20px 24px; border-bottom: 1px solid var(--border); }
+
+/* Estilo exclusivo en Poppins para el título tradeLedger */
+.header-copy .title-poppins {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 400;
+  letter-spacing: -0.5px;
+}
+.header-copy .title-poppins strong {
+  font-family: 'Poppins', sans-serif;
+  font-weight: 700;
+}
+
+.header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.theme-btn { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 0.88rem; white-space: nowrap; transition: 0.2s ease; font-weight: 600; color: var(--text); display: inline-flex; align-items: center; gap: 6px; }
+.theme-btn:hover { background: #f8f8f8; }
+
+.content { display: grid; grid-template-columns: 1fr; min-height: auto; }
+@media(min-width: 992px) {
+  body { padding: 24px; }
+  .header { flex-direction: row; justify-content: space-between; align-items: center; }
+  .content { grid-template-columns: 1fr 1fr; min-height: 800px; }
+}
+
+.left { padding: 24px; border-right: none; display: flex; flex-direction: column; gap: 16px; }
+@media(min-width: 992px) { .left { border-right: 1px solid var(--border); padding: 28px 30px; } }
+.right { padding: 24px; display: flex; flex-direction: column; gap: 16px; background-image: radial-gradient(#f1f1f1 1px, transparent 1px); background-size: 18px 18px; }
+@media(min-width: 992px) { .right { padding: 28px 30px; } }
+
+.section-title { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; color: var(--muted); margin-bottom: -4px; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.input-group { display: flex; flex-direction: column; gap: 6px; }
+.input-group label { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+input, select, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--text); font-size: 0.92rem; outline: none; transition: 0.2s ease; }
+input:focus, select:focus, textarea:focus { border-color: #2eaadc; box-shadow: 0 0 0 3px rgba(46,170,220,0.14); }
+textarea { resize: vertical; min-height: 80px; font-family: inherit; }
+
+.accordion-btn { display: flex; justify-content: space-between; align-items: center; padding: 12px; background: #fafafa; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-size: 0.88rem; font-weight: 700; color: var(--text); user-select: none; }
+.accordion-arrow-icon { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.25s ease; }
+.accordion-btn.open .accordion-arrow-icon { transform: rotate(180deg); }
+.accordion-content { display: none; flex-direction: column; gap: 8px; border: 1px solid var(--border); border-top: none; padding: 12px; border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; background: #fafafa; max-height: 180px; overflow-y: auto; margin-top: -6px; }
+.accordion-content.open { display: flex; }
+
+.account-checkbox-item { display: flex; align-items: center; gap: 10px; font-size: 0.88rem; font-weight: 600; cursor: pointer; padding: 6px; border-radius: 6px; transition: background 0.15s; }
+.account-checkbox-item:hover { background: rgba(0,0,0,0.02); }
+.account-checkbox-item input { width: auto; cursor: pointer; }
+
+.session-toggle { position: relative; display: flex; background: #f3f4f6; border-radius: 10px; padding: 4px; height: 44px; cursor: pointer; user-select: none; }
+.session-pill { position: absolute; top: 4px; left: 4px; bottom: 4px; width: calc(50% - 4px); background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); transition: transform 0.22s ease; }
+.session-option { flex: 1; display: flex; align-items: center; justify-content: center; z-index: 1; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.session-option.active { color: var(--text); }
+
+/* Estilos para el Switch Especial de Inestabilidad */
+.switch-wrapper { display: flex; align-items: center; justify-content: space-between; background: #fafafa; border: 1px solid var(--border); padding: 10px 14px; border-radius: 10px; height: 44px; }
+.switch-wrapper span { font-size: 0.85rem; font-weight: 700; color: var(--text); }
+.switch-container { position: relative; width: 44px; height: 24px; }
+.switch-input { opacity: 0; width: 0; height: 0; }
+.switch-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #e4e4e7; transition: .3s; border-radius: 24px; }
+.switch-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.15); }
+.switch-input:checked + .switch-slider { background-color: var(--danger); }
+.switch-input:checked + .switch-slider:before { transform: translateX(20px); }
+
+.btn { width: 100%; border: none; background: #1b1b1b; color: #fff; padding: 14px; border-radius: 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer; transition: 0.2s ease; text-transform: uppercase; letter-spacing: 0.3px; }
+.btn:hover { background: #111; }
+.btn-secondary { background: #f3f4f6; color: #1b1b1b; border: 1px solid var(--border); }
+.btn-secondary:hover { background: #e5e7eb; }
+
+.results-box { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.03); display: flex; flex-direction: column; gap: 12px; }
+.results-table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.85rem; }
+.results-table th { padding: 8px; border-bottom: 2px solid var(--border); color: var(--muted); font-weight: 700; text-transform: uppercase; font-size: 0.68rem; }
+.results-table td { padding: 10px 8px; border-bottom: 1px solid var(--border); font-weight: 500; }
+.tr-pending { cursor: pointer; background: var(--warn-bg); transition: background 0.15s; }
+.tr-pending:hover { background: #ffedd5; }
+.status-badge-pending { background: var(--warn); color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; }
+
+.state-card, .chart-card, .detail-card { position: relative; background: #fff; border: 1px solid var(--border); border-radius: 20px; padding: 20px; box-shadow: 0 8px 24px rgba(0,0,0,0.03); overflow: hidden; }
+.state-card::before, .detail-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: #ccc; }
+.state-card.status-profit::before, .detail-card.type-profit::before { background: var(--profit); }
+.state-card.status-warning::before { background: var(--warn); }
+.state-card.status-drawdown::before, .detail-card.type-drawdown::before { background: var(--danger); }
+.state-card.status-neutral::before, .detail-card.type-neutral::before { background: var(--neutral); }
+.state-kicker, .chart-kicker, .detail-kicker { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1px; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+.state-row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.state-title { font-family: 'Montserrat', sans-serif; font-size: 1.3rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.5px; }
+.state-sub { font-size: 0.88rem; color: var(--muted); margin-top: 4px; }
+.reason-box { margin-top: 10px; padding: 10px; border-radius: 8px; font-size: 0.8rem; line-height: 1.4; color: var(--muted); background: rgba(255,255,255,0.78); border: 1px solid var(--border); }
+.alert { display: none; padding: 12px 14px; border-radius: 12px; background: #fff1f1; border: 1px solid #f5cccc; color: #a33; font-size: 0.8rem; font-weight: 700; }
+.chart-wrap { width: 100%; height: auto; min-height: 200px; }
+svg { width: 100%; height: 100%; overflow: visible; }
+.line-baseline { stroke: var(--muted); stroke-dasharray: 7; stroke-width: 2px; opacity: 0.25; fill: none; }
+.seg-line { fill: none; stroke-width: 4px; stroke-linecap: round; transition: opacity 0.3s ease; }
+.seg-line.profit { stroke: var(--profit); }
+.seg-line.drawdown { stroke: var(--danger); }
+.seg-line.dim { opacity: 0.15; }
+.seg-line.lit { opacity: 1; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.05)); }
+.chart-node { cursor: default; }
+.node-visible { r: 8; fill: var(--panel); stroke-width: 3px; transition: all 0.25s ease; }
+.chart-node.profit .node-visible { stroke: var(--profit); }
+.chart-node.drawdown .node-visible { stroke: var(--danger); }
+.chart-node.dim .node-visible { opacity: 0.25; }
+.chart-node.lit .node-visible { fill: currentColor; r: 10; stroke-width: 0; opacity: 1; }
+.chart-node.profit { color: var(--profit); }
+.chart-node.drawdown { color: var(--danger); }
+.node-label { font-size: 10px; font-weight: 800; fill: var(--muted); text-anchor: middle; transform: translateY(22px); opacity: 0.88; }
+.detail-badge { display: inline-block; padding: 4px 8px; border-radius: 8px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; margin-bottom: 12px; }
+.detail-badge.profit { background: var(--profit-bg); color: var(--profit); }
+.detail-badge.drawdown { background: var(--danger-bg); color: var(--danger); }
+.detail-title { font-family: 'Montserrat', sans-serif; font-size: 1.15rem; font-weight: 800; line-height: 1.2; margin-bottom: 12px; letter-spacing: -0.4px; }
+.detail-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.detail-list li { position: relative; padding-left: 16px; font-size: 0.85rem; line-height: 1.4; }
+.detail-card .detail-list li::before { content: ""; position: absolute; left: 0; top: 6px; width: 6px; height: 6px; border-radius: 50%; }
+.detail-card.type-profit .detail-list li::before { background: var(--profit); }
+.detail-card.type-drawdown .detail-list li::before { background: var(--danger); }
+.detail-card.type-neutral .detail-list li::before { background: var(--neutral); }
+.tip-box { margin-top: 12px; padding: 10px; border-radius: 8px; font-size: 0.8rem; line-height: 1.4; color: var(--muted); background: #fafafa; border: 1px solid var(--border); font-style: italic; }
+
+.full-panel { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--bg); z-index: 50; overflow-y: auto; padding: 16px; flex-direction: column; gap: 20px; box-sizing: border-box; }
+@media(min-width: 768px) { .full-panel { padding: 40px; gap: 30px; } }
+.full-panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; max-width: 1200px; width: 100%; margin: 0 auto; }
+.full-panel-header h2 { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 1.6rem; letter-spacing: -0.5px; }
+.full-panel-container { max-width: 1200px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+
+.accounts-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media(min-width: 768px) { .accounts-grid { grid-template-columns: repeat(2, 1fr); } }
+@media(min-width: 1100px) { .accounts-grid { grid-template-columns: repeat(3, 1fr); } }
+
+.account-card-item { border: 1px solid var(--border); border-radius: 16px; padding: 20px; background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.01); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+.account-card-item:hover { transform: translateY(-2px); box-shadow: 0 10px 25px rgba(0,0,0,0.04); border-color: #ccd; }
+.account-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.account-card-meta h3 { font-family: 'Montserrat', sans-serif; font-size: 1.15rem; font-weight: 800; }
+.account-card-meta span { font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 700; }
+.account-card-balance { font-family: 'Montserrat', sans-serif; font-size: 1.4rem; font-weight: 800; text-align: right; color: var(--text); }
+.account-card-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 0.78rem; background: #fafafa; padding: 10px; border-radius: 8px; border: 1px solid var(--border); }
+.account-card-metrics div { display: flex; flex-direction: column; }
+.account-card-metrics div small { color: var(--muted); font-size: 0.65rem; font-weight: 700; text-transform: uppercase; margin-bottom: 2px; }
+
+.detail-view-layout { display: grid; grid-template-columns: 1fr; gap: 24px; }
+@media(min-width: 992px) { .detail-view-layout { grid-template-columns: 1.1fr 1.3fr; } }
+
+.action-bar-cash { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.btn-cash { border: 1px solid var(--border); border-radius: 10px; padding: 12px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: 0.15s; background: #fff; text-align: center; }
+.btn-cash.withdraw { color: var(--danger); border-color: #fbbb; }
+.btn-cash.withdraw:hover { background: var(--danger-bg); }
+.btn-cash.deposit { color: var(--profit); border-color: #bcbb; }
+.btn-cash.deposit:hover { background: var(--profit-bg); }
+
+.dash-stats-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.dash-stat-box { padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: #fafafa; display: flex; flex-direction: column; gap: 4px; }
+.dash-stat-box label { font-size: 0.68rem; text-transform: uppercase; font-weight: 800; color: var(--muted); letter-spacing: 0.5px; }
+.dash-stat-box span { font-family: 'Montserrat', sans-serif; font-size: 1.4rem; font-weight: 800; }
+
+.spline-chart-box { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px; height: 320px; position: relative; margin-bottom: 10px; overflow: visible; }
+.spline-path-line { fill: none; stroke: var(--neutral); stroke-width: 4px; stroke-linecap: round; stroke-linejoin: round; }
+.spline-init-dash { fill: none; stroke: var(--muted); stroke-dasharray: 4; stroke-width: 1.5px; opacity: 0.4; }
+.spline-floor-line { fill: none; stroke: var(--danger); stroke-width: 1.5px; stroke-dasharray: 3; opacity: 0.6; }
+.spline-node-circle { cursor: pointer; transition: r 0.15s, fill 0.15s; }
+.spline-node-circle:hover { r: 7; fill: #1b1b1b; }
+
+.chart-tooltip { position: absolute; background: rgba(27, 27, 27, 0.96); color: #fff; padding: 10px 12px; border-radius: 8px; font-size: 0.78rem; font-weight: 500; pointer-events: none; opacity: 0; transition: opacity 0.15s; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 20px rgba(0,0,0,0.15); z-index: 99; border: 1px solid #444; width: max-content; }
+.chart-tooltip strong { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 0.85rem; }
+
+.acc-trades-accordion { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; margin-top: 14px; }
+.acc-trades-acc-btn { padding: 14px; background: #fafafa; display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 0.88rem; user-select: none; border-bottom: 1px solid transparent; }
+.acc-trades-acc-btn.open { border-bottom-color: var(--border); }
+.acc-trades-acc-content { display: none; padding: 10px; max-height: 280px; overflow-y: auto; flex-direction: column; gap: 6px; background: #fff; }
+.acc-trades-acc-content.open { display: flex; }
+.acc-trade-pill { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #fafafa; border-radius: 8px; border: 1px solid var(--border); font-size: 0.82rem; }
+
+.modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; padding: 12px; }
+.modal-content { background: #fff; padding: 24px; border-radius: 16px; width: 100%; max-width: 480px; box-shadow: var(--shadow); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 14px; max-height: 90vh; overflow-y: auto; color: var(--text); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 1.1rem; }
+.close-modal { cursor: pointer; font-size: 1.4rem; color: var(--muted); }
+
+.outcome-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 6px; }
+.outcome-tab { border: 1px solid var(--border); padding: 12px; border-radius: 10px; text-align: center; font-weight: 700; cursor: pointer; font-size: 0.9rem; background: #fff; user-select: none; }
+.outcome-tab.selected-tp { background: var(--profit-bg); color: var(--profit); border-color: var(--profit); }
+.outcome-tab.selected-sl { background: var(--danger-bg); color: var(--danger); border-color: var(--danger); }
+
+.dlc-layout { display: grid; grid-template-columns: 1fr; gap: 20px; }
+@media(min-width: 768px) { .dlc-layout { grid-template-columns: 1.2fr 1fr; } }
+.dlc-block { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.paste-area { border: 2px dashed var(--border); border-radius: 12px; padding: 30px 16px; text-align: center; color: var(--muted); font-size: 0.88rem; cursor: pointer; transition: 0.2s; background: #fafafa; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 160px; position: relative; }
+.paste-area:hover { border-color: #2eaadc; background: rgba(46,170,220,0.02); }
+.paste-area img { max-width: 100%; max-height: 220px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); display: none; object-fit: contain; }
+.dlc-history-list { display: flex; flex-direction: column; gap: 10px; max-height: 500px; overflow-y: auto; }
+.dlc-history-card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fafafa; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: 0.2s; }
+.dlc-history-card:hover { border-color: #ccd; background: #fff; transform: translateY(-1px); }
+.dlc-history-card h4 { font-family: 'Montserrat', sans-serif; font-size: 0.95rem; font-weight: 800; display: flex; justify-content: space-between; }
+.dlc-history-card p { font-size: 0.82rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+body.dark-mode {
+  --bg: #191919;
+  --card: #202020;
+  --panel: #252525;
+  --text: #e8e8e8;
+  --muted: #999999;
+  --border: #373737;
+  background: #191919;
+  color: #e8e8e8;
+}
+.dark-mode .app, .dark-mode .modal-content, .dark-mode .full-panel { background: #202020; border-color: #373737; color: #e8e8e8; }
+.dark-mode .state-card, .dark-mode .chart-card, .dark-mode .detail-card, .dark-mode .results-box, .dark-mode .account-card-item, .dark-mode .accordion-btn, .dark-mode .accordion-content, .dark-mode .account-card-metrics, .dark-mode .outcome-tab, .dark-mode .acc-trade-pill, .dark-mode .acc-trades-acc-btn, .dark-mode .acc-trades-acc-content, .dark-mode .spline-chart-box, .dark-mode .dash-stat-box, .dark-mode .dlc-block, .dark-mode .dlc-history-card, .dark-mode .switch-wrapper { background: #252525; border-color: #373737; color: #e8e8e8; }
+.dark-mode input, .dark-mode select, .dark-mode textarea { background: #2f2f2f; border-color: #373737; color: #e8e8e8; }
+.dark-mode .theme-btn, .dark-mode .btn-cash { background: #2f2f2f; border-color: #373737; color: #e8e8e8; }
+.dark-mode .theme-btn:hover { background: #3a3a3a; }
+.dark-mode .btn-secondary { background: #2f2f2f; color: #fff; border-color: #373737; }
+.dark-mode .btn-secondary:hover { background: #3a3a3a; }
+.dark-mode .left, .dark-mode .full-panel-header { border-color: #373737; }
+.dark-mode .right { background-image: radial-gradient(#333 1px, transparent 1px); }
+.dark-mode .section-title, .dark-mode .state-kicker, .dark-mode .chart-kicker, .dark-mode .detail-kicker, .dark-mode .state-sub, .dark-mode .results-table th, .dark-mode .account-card-metrics div small { color: #999; }
+.dark-mode .tip-box, .dark-mode .reason-box { background: #2a2a2a; border-color: #373737; color: #aaa; }
+.dark-mode .session-toggle { background: #2f2f2f; }
+.dark-mode .session-pill { background: #191919; }
+.dark-mode .session-option { color: #888; }
+.dark-mode .session-option.active { color: #fff; }
+.dark-mode .btn { background: #f4f4f5; color: #191919; }
+.dark-mode .btn:hover { background: #ffffff; }
+.dark-mode .detail-list li { color: #d4d4d4; }
+.dark-mode .alert { background: #3a1c1c; border-color: #5c2a2a; color: #f5a0a0; }
+.dark-mode .account-checkbox-item:hover { background: rgba(255,255,255,0.03); }
+.dark-mode .tr-pending { background: #3a2a1c; }
+.dark-mode .tr-pending:hover { background: #4a3625; }
+.dark-mode .paste-area { background: #222; border-color: #444; color: #aaa; }
+.dark-mode .switch-slider { background-color: #3f3f46; }
+.dark-mode .switch-wrapper span { color: #e8e8e8; }
+.dark-mode .node-label, .dark-mode .account-card-balance, .dark-mode .modal-header, .dark-mode .input-group label, .dark-mode .results-table td, .dark-mode .results-table th { color: #e8e8e8; fill: #e8e8e8; }
+</style>
+</head>
+<body>
+
+<div class="app" id="mainDashboard">
+  <div class="header">
+    <div class="header-copy">
+      <span class="title-poppins">trade<strong>L</strong>edger</span>
+    </div>
+    <div class="header-actions">
+      <button class="theme-btn" onclick="openModal('addAccountModal')">➕ Añadir Cuenta</button>
+      <button class="theme-btn" onclick="openFullPanel('viewAccountsPanel')">📂 Mis Cuentas</button>
+      <button class="theme-btn" id="modeBtn" onclick="toggleMode()">📊 CFD</button>
+      <button class="theme-btn" onclick="toggleTheme()">🌗</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="left">
+      <div class="input-group">
+        <div class="accordion-btn" id="accCheckAccordionBtn" onclick="toggleAccordion('accountChecklist', 'accCheckAccordionBtn')">
+          <span id="accordionTitle">Cuentas activas para este trade</span>
+          <svg class="accordion-arrow-icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <div class="accordion-content open" id="accountChecklist"></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-group">
+          <label id="sessionLabel">Sesión</label>
+          <div class="session-toggle" id="sessionToggle" onclick="toggleSession()">
+            <div class="session-pill" id="sessionPill" style="left: 4px; width: calc(50% - 4px);"></div>
+            <div class="session-option active" id="opt-ny">NY</div>
+            <div class="session-option" id="opt-asia">Asia</div>
+          </div>
+        </div>
+        <div class="input-group">
+          <label>Categoría</label>
+          <select id="category" onchange="updateLogic()">
+            <option value="A+">A+ · Ideal</option>
+            <option value="A" selected>A · Alta</option>
+            <option value="B+">B+ · Buena</option>
+            <option value="B">B · Standard</option>
+            <option value="C">C · Baja</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Sección de Condición Especial optimizada con el Switch Inteligente -->
+      <div class="input-group">
+        <label>Variable Psicológica</label>
+        <label class="switch-wrapper" for="unstableMoodSwitch" style="cursor:pointer;">
+          <span>Inestabilidad</span>
+          <div class="switch-container">
+            <input type="checkbox" id="unstableMoodSwitch" class="switch-input" onchange="updateLogic()">
+            <span class="switch-slider"></span>
+          </div>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <div class="input-group">
+          <label id="assetLabel">Activo</label>
+          <select id="asset"></select>
+        </div>
+        <div class="input-group">
+          <label id="slLabel">Stop Loss</label>
+          <input type="number" id="stoploss" placeholder="Pips / puntos" min="0" step="any" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button class="btn" onclick="calculate()">CALCULAR POSICIÓN</button>
+        <button class="btn btn-secondary" onclick="registerPendingTrade()">💾 REGISTRAR TRADE</button>
+      </div>
+
+      <div class="results-box">
+        <table class="results-table">
+          <thead>
+            <tr>
+              <th>Cuenta</th>
+              <th>Fase / Estado</th>
+              <th>Riesgo %</th>
+              <th>Riesgo $</th>
+              <th id="tableUnitHeader"> Sizing</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody">
+            <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Selecciona cuentas y calcula posición.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="chart-card">
+        <div class="chart-header">
+          <div>
+            <div class="chart-kicker">Roadmap visual enfocado</div>
+            <strong id="focusedAccountTitle">Ninguna cuenta seleccionada</strong>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg viewBox="0 0 620 340" preserveAspectRatio="xMidYMid meet">
+            <line x1="40" y1="170" x2="580" y2="170" class="line-baseline" />
+            <text x="50" y="155" fill="var(--muted)" font-size="10" font-weight="800" opacity="0.6">BALANCE INICIAL</text>
+            <path id="seg-p-0to1" class="seg-line profit dim" d="M60,170 C120,170 150,120 220,120" />
+            <path id="seg-p-1to2" class="seg-line profit dim" d="M220,120 C290,120 320,145 380,138" />
+            <path id="seg-p-2to3" class="seg-line profit dim" d="M380,138 C450,130 500,65 560,65" />
+            <path id="seg-d-0to1" class="seg-line drawdown dim" d="M60,170 C120,170 150,220 220,220" />
+            <path id="seg-d-1to2" class="seg-line drawdown dim" d="M220,220 C300,220 320,270 380,270" />
+            <path id="seg-d-2to3" class="seg-line drawdown dim" d="M380,270 C450,270 500,300 560,300" />
+            <g class="chart-node profit dim" id="node-p1" transform="translate(220, 120)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 1</text></g>
+            <g class="chart-node profit dim" id="node-p2" transform="translate(380, 138)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 2</text></g>
+            <g class="chart-node profit dim" id="node-p3" transform="translate(560, 65)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 3</text></g>
+            <g class="chart-node drawdown dim" id="node-d1" transform="translate(220, 220)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 1</text></g>
+            <g class="chart-node drawdown dim" id="node-d2" transform="translate(380, 270)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 2</text></g>
+            <g class="chart-node drawdown dim" id="node-d3" transform="translate(560, 300)"><circle class="node-visible" cx="0" cy="0" /><text class="node-label">ETAPA 3</text></g>
+          </svg>
+        </div>
+      </div>
+
+      <div id="stateCard" class="state-card status-neutral">
+        <div class="state-kicker">Estado enfocado</div>
+        <div class="state-row">
+          <div>
+            <div class="state-title" id="stageName">⏳ Selecciona una cuenta</div>
+            <div class="state-sub" id="stagePct">0.00%</div>
+          </div>
+        </div>
+        <div class="reason-box" id="stageReason">Haz clic en una cuenta para mapear su estatus en el playbook.</div>
+      </div>
+
+      <div class="alert" id="psychAlert">
+        🧠 Si te sientes mal, no operes o baja un 75% del riesgo.
+      </div>
+
+      <div id="detailCard" class="detail-card type-neutral">
+        <div class="detail-kicker">Playbook de etapa</div>
+        <div class="detail-badge profit" id="detailBadge" style="display:none;">-</div>
+        <div class="detail-title" id="detailTitle">Completa o selecciona una cuenta activa</div>
+        <ul class="detail-list" id="detailList">
+          <li>El panel derecho mapeará el roadmap de la cuenta que marques como prioritaria.</li>
+        </ul>
+        <div class="tip-box" id="detailTip">🧠 Sizing multi-cuenta y roadmap visual integrado.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="full-panel" id="dlcPanel">
+  <div class="full-panel-header">
+    <h2 id="dlcPanelTitle">Daily Report Card — ...</h2>
+    <button class="theme-btn" onclick="closeFullPanel('dlcPanel')">🗙 Volver al Dashboard</button>
+  </div>
+  <div class="full-panel-container">
+    <div class="dlc-layout">
+      <div class="dlc-block">
+        <h3 class="section-title">Segmentos del Reporte</h3>
+        <div class="input-group">
+          <label>Pre-Market Checklist / Contexto Macroeconómico</label>
+          <textarea id="dlcContext" placeholder="¿Qué hizo el precio en Asia/Londres? Niveles clave de liquidez, noticias de alto impacto..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Ejecución Técnico & Cumplimiento de Reglas (SMC/ICT)</label>
+          <textarea id="dlcExecution" placeholder="¿Tomaste entradas válidas en tus bloques/V-Blocks? ¿Hubo confirmación correcta?"></textarea>
+        </div>
+        <div class="input-group">
+          <label>Gestión de Emociones & Mindset</label>
+          <textarea id="dlcMindset" placeholder="¿Sentiste FOMO o deseos de sobreoperar? Nivel de disciplina hoy (1 al 10)..."></textarea>
+        </div>
+        <div class="input-group">
+          <label>Gráficos de TradingView (Pega capturas o selecciona archivo)</label>
+          <div class="paste-area" id="dlcPasteArea" onclick="triggerFileInput()" title="Haz clic para seleccionar o presiona Ctrl+V dentro de la página para pegar una captura directamente">
+            <span id="pastePrompt">📋 Haz clic aquí para subir o haz Ctrl+V para PEGAR gráfico</span>
+            <img id="pastePreview" alt="Preview Gráfico" src="" />
+            <input type="file" id="dlcFileInput" style="display:none;" accept="image/*" onchange="handleFileInput(event)" />
+          </div>
+        </div>
+        <button class="btn" onclick="saveCurrentDlc()">GUARDAR REPORTE DIARIO</button>
+      </div>
+      <div class="dlc-block">
+        <h3 class="section-title">Historial de Reportes DLC</h3>
+        <div class="dlc-history-list" id="dlcHistoryContainer"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="full-panel" id="viewAccountsPanel">
+  <div class="full-panel-header">
+    <h2>Mis Cuentas</h2>
+    <button class="theme-btn" onclick="closeFullPanel('viewAccountsPanel')">🗙 Volver al Panel</button>
+  </div>
+  <div class="full-panel-container">
+    <div class="accounts-grid" id="panelAccountsGrid"></div>
+  </div>
+</div>
+
+<div class="full-panel" id="individualAccountPanel">
+  <div class="full-panel-header">
+    <h2 id="indPanelTitle">Detalle de Cuenta</h2>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button class="theme-btn" onclick="returnToDashboardFromDetails()">🏠 Inicio</button>
+      <button class="theme-btn" onclick="closeFullPanel('individualAccountPanel'); openFullPanel('viewAccountsPanel')">🗙 Volver a Lista</button>
+    </div>
+  </div>
+  <div class="full-panel-container" id="individualAccountContent"></div>
+</div>
+
+<div class="modal" id="addAccountModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span>Registrar Nueva Cuenta</span>
+      <span class="close-modal" onclick="closeModal('addAccountModal')">&times;</span>
+    </div>
+    <div class="input-group">
+      <label>Nombre de la Cuenta</label>
+      <input type="text" id="accName" placeholder="Ej: Prop Firm 100K o Real Personal" />
+    </div>
+    <div class="grid-2">
+      <div class="input-group">
+        <label>Tipo</label>
+        <select id="accType">
+          <option value="Fondeo">Fondeo (Prop Firm)</option>
+          <option value="Real">Real / Personal</option>
+        </select>
+      </div>
+      <div class="input-group">
+        <label>Riesgo Base %</label>
+        <input type="number" id="accBaseRisk" value="1.0" step="0.1" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="input-group">
+        <label>Max DD %</label>
+        <input type="number" id="accMaxDD" value="10" step="0.1" />
+      </div>
+      <div class="input-group">
+        <label>DD Diario %</label>
+        <input type="number" id="accDailyDD" value="5" step="0.1" />
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="input-group">
+        <label>Balance Inicial ($)</label>
+        <input type="number" id="accInitBal" placeholder="100000" step="any" />
+      </div>
+      <div class="input-group">
+        <label>Balance Actual ($)</label>
+        <input type="number" id="accCurrBal" placeholder="100000" step="any" />
+      </div>
+    </div>
+    <button class="btn" onclick="saveNewAccount()">GUARDAR CONFIGURACIÓN</button>
+  </div>
+</div>
+
+<div class="modal" id="cashflowModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span id="cashflowModalTitle">Movimiento de Caja</span>
+      <span class="close-modal" onclick="closeModal('cashflowModal')">&times;</span>
+    </div>
+    <input type="hidden" id="cashflowAccId" />
+    <input type="hidden" id="cashflowType" />
+    <div class="input-group">
+      <label id="cashflowInputLabel">Monto en USD</label>
+      <input type="number" id="cashflowAmount" placeholder="Ej: 2000" min="0.01" step="any" />
+    </div>
+    <button class="btn" id="cashflowSubmitBtn" onclick="commitCashflow()">EJECUTAR MOVIMIENTO</button>
+  </div>
+</div>
+
+<div class="modal" id="closureTradeModal">
+  <div class="modal-content">
+    <div class="modal-header">
+      <span>Cierre / Resultado del Trade</span>
+      <span class="close-modal" onclick="closeModal('closureTradeModal')">&times;</span>
+    </div>
+    <div class="outcome-selector">
+      <div class="outcome-tab" id="tabTP" onclick="selectOutcome('TP')">✅ TAKE PROFIT</div>
+      <div class="outcome-tab" id="tabSL" onclick="selectOutcome('SL')">❌ STOP LOSS</div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:12px; margin-top:8px;" id="closureAccountsContainer"></div>
+    <button class="btn" style="margin-top:10px;" onclick="commitTradeClosure()">RESOLVER Y GUARDAR</button>
+  </div>
+</div>
+
+<script>
+var currentMode = 'cfd';
+var currentSession = 'ny';
+var accounts = [];
+var dlcReports = [];
+var currentDlcDateStr = '';
+var currentDlcImageData = '';
+var focusedAccountId = null;
+var selectedOutcome = 'TP'; 
+var currentResolvingTrade = null;
+var temporaryCalculatedList = [];
+
+function round2(n) { return Math.round(n * 100) / 100; }
+
+var cfdAssetsHtml = `
+<optgroup label="Metales">
+  <option value="gold" selected>XAUUSD (Oro)</option>
+  <option value="silver">XAGUSD (Plata)</option>
+  <option value="platinum">XPTUSD (Platino)</option>
+  <option value="palladium">XPDUSD (Paladio)</option>
+</optgroup>
+<optgroup label="Pares Mayoristas (Majors)">
+  <option value="fx">EURUSD (Euro / Dólar)</option>
+  <option value="fx">GBPUSD (Libra / Dólar)</option>
+  <option value="fx">USDJPY (Dólar / Yen)</option>
+  <option value="fx">AUDUSD (Dólar Aus / Dólar)</option>
+  <option value="fx">USDCAD (Dólar / Dólar Can)</option>
+  <option value="fx">USDCHF (Dólar / Franco Suizo)</option>
+  <option value="fx">NZDUSD (Dólar Neoz / Dólar)</option>
+</optgroup>
+<optgroup label="Pares Minoristas (Minors / Crosses)">
+  <option value="fx">EURGBP</option><option value="fx">EURJPY</option><option value="fx">EURCHF</option>
+  <option value="fx">EURAUD</option><option value="fx">EURCAD</option><option value="fx">EURNZD</option>
+  <option value="fx">GBPJPY</option><option value="fx">GBPCHF</option><option value="fx">GBPAUD</option>
+  <option value="fx">GBPCAD</option><option value="fx">AUDJPY</option><option value="fx">CADJPY</option>
+  <option value="fx">CHFJPY</option><option value="fx">NZDJPY</option>
+</optgroup>
+<optgroup label="Índices Mundiales">
+  <option value="idx">NAS100 (Nasdaq 100)</option>
+  <option value="idx">US30 (Dow Jones)</option>
+  <option value="idx">SPX500 (S&P 500)</option>
+  <option value="idx">GER40 (DAX)</option>
+  <option value="idx">UK100 (FTSE 100)</option>
+  <option value="idx">JPN225 (Nikkei)</option>
+  <option value="idx">FRA40 (CAC 40)</option>
+</optgroup>
+<optgroup label="Acciones (Stocks CFD)">
+  <option value="idx">AAPL (Apple)</option><option value="idx">MSFT (Microsoft)</option>
+  <option value="idx">NVDA (NVIDIA)</option><option value="idx">AMZN (Amazon)</option>
+  <option value="idx">GOOGL (Alphabet)</option><option value="idx">META (Meta)</option>
+  <option value="idx">TSLA (Tesla)</option><option value="idx">NFLX (Netflix)</option>
+</optgroup>
+<optgroup label="Criptomonedas">
+  <option value="idx">BTCUSD (Bitcoin)</option>
+  <option value="idx">ETHUSD (Ethereum)</option>
+  <option value="idx">SOLUSD (Solana)</option>
+  <option value="idx">BNBUSD (Binance Coin)</option>
+  <option value="idx">XRPUSD (Ripple)</option>
+</optgroup>`;
+
+var futuresAssetsHtml = `
+<optgroup label="Futuros - Índices">
+  <option value="nq" selected>NQ — E-mini Nasdaq ($5/tick)</option>
+  <option value="mnq">MNQ — Micro Nasdaq ($0.50/tick)</option>
+  <option value="es">ES — E-mini S&P 500 ($12.50/tick)</option>
+  <option value="mes">MES — Micro S&P 500 ($1.25/tick)</option>
+  <option value="ym">YM — E-mini Dow Jones ($5/tick)</option>
+  <option value="mym">MYM — Micro Dow Jones ($0.50/tick)</option>
+  <option value="rty">RTY — Russell 2000 ($5/tick)</option>
+  <option value="mrty">MRTY — Micro Russell ($0.50/tick)</option>
+</optgroup>
+<optgroup label="Futuros - Metales y Energía">
+  <option value="gc">GC — Oro Estándar ($10/tick)</option>
+  <option value="mgc">MGC — Micro Oro ($1/tick)</option>
+  <option value="si">SI — Plata ($25/tick)</option>
+  <option value="cl">CL — Petróleo Crudo ($10/tick)</option>
+  <option value="mcl">MCL — Micro Petróleo ($1/tick)</option>
+</optgroup>
+<optgroup label="Futuros - Divisas">
+  <option value="6E">6E — Euro FX ($6.25/tick)</option>
+  <option value="m6E">M6E — Micro Euro ($0.625/tick)</option>
+  <option value="6B">6B — Libra Esterlina ($6.25/tick)</option>
+  <option value="6J">6J — Yen Japonés ($6.25/tick)</option>
+</optgroup>`;
+
+var stocksAssetsHtml = `
+<optgroup label="Mega Caps (> $200B)">
+  <option value="equity" selected>AAPL (Apple Inc.)</option>
+  <option value="equity">MSFT (Microsoft Corp.)</option>
+  <option value="equity">NVDA (NVIDIA Corp.)</option>
+  <option value="equity">AMZN (Amazon.com Inc.)</option>
+  <option value="equity">GOOGL (Alphabet Inc.)</option>
+  <option value="equity">META (Meta Platforms)</option>
+  <option value="equity">TSLA (Tesla Inc.)</option>
+  <option value="equity">BRK.B (Berkshire Hathaway)</option>
+  <option value="equity">LLY (Eli Lilly & Co.)</option>
+  <option value="equity">AVGO (Broadcom Inc.)</option>
+</optgroup>
+<optgroup label="Large Caps ($10B - $200B)">
+  <option value="equity">AMD (Advanced Micro Devices)</option>
+  <option value="equity">NFLX (Netflix Inc.)</option>
+  <option value="equity">QCOM (Qualcomm Inc.)</option>
+  <option value="equity">INTC (Intel Corp.)</option>
+  <option value="equity">PYPL (PayPal Holdings)</option>
+  <option value="equity">NKE (Nike Inc.)</option>
+  <option value="equity">SBUX (Starbucks Corp.)</option>
+</optgroup>
+<optgroup label="Macro / Mid Caps ($2B - $10B)">
+  <option value="equity">AFRM (Affirm Holdings)</option>
+  <option value="equity">CHWY (Chewy Inc.)</option>
+  <option value="equity">RIVN (Rivian Automotive)</option>
+  <option value="equity">PLTR (Palantir Technologies)</option>
+  <option value="equity">HOOD (Robinhood Markets)</option>
+  <option value="equity">SOFI (SoFi Technologies)</option>
+</optgroup>
+<optgroup label="Small Caps ($300M - $2B)">
+  <option value="equity">BLNK (Blink Charging)</option>
+  <option value="equity">RUN (Sunrun Inc.)</option>
+  <option value="equity">WKHS (Workhorse Group)</option>
+  <option value="equity">NKLA (Nikola Corp.)</option>
+  <option value="equity">GME (GameStop Corp.)</option>
+  <option value="equity">AMC (AMC Entertainment)</option>
+</optgroup>
+<optgroup label="Micro Caps (< $300M)">
+  <option value="equity">MULN (Mullen Automotive)</option>
+  <option value="equity">CEI (Camber Energy)</option>
+  <option value="equity">XELA (Exela Technologies)</option>
+  <option value="equity">SNDL (SNDL Inc.)</option>
+</optgroup>`;
+
+var futuresTickValues = { gc:10, mgc:1, si:25, cl:10, mcl:1, nq:5, mnq:0.50, es:12.50, mes:1.25, ym:5, mym:0.50, rty:5, mrty:0.50, "6E":6.25, m6E:0.625, "6B":6.25, "6J":6.25 };
+var cfdPipValues = { fx:10, gold:10, silver:50, platinum:10, palladium:10, idx:1 };
+
+// ==========================================
+// DETECCIÓN AUTOMÁTICA DE MÉTRICAS (LÓGICA NUEVA)
+// ==========================================
+
+// Helper para parsear las strings de fechas que guardas en tu historial
+function parsearFechaTrade(dateStr) {
+  if (!dateStr) return new Date();
+  // Formato habitual: "May 28, 10:30 AM" o "28 may 2026..."
+  // Intentamos un parse directo; si falla, usamos fallback de seguridad
+  const p = Date.parse(dateStr);
+  return isNaN(p) ? new Date() : new Date(p);
+}
+
+// Algoritmo estándar para obtener el identificador de semana del año
+function obtenerNumeroSemana(fecha) {
+  const d = new Date(Date.UTC(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()));
+  const dayNum = d.getUTCDay() || 7;
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(),0,1));
+  return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+}
+
+function calcularMetricasAutomaticas(acc) {
+  const ahora = new Date();
+  const semanaActual = obtenerNumeroSemana(ahora);
+  const añoActual = ahora.getFullYear();
+
+  let slSeguidos = 0;
+  let balanceSemanal = 0;
+
+  const tradingTrades = acc.trades ? acc.trades.filter(t => !t.isCashflow) : [];
+
+  // Racha de Stop Losses seguidos a nivel global reciente
+  for (let i = 0; i < tradingTrades.length; i++) {
+    if (tradingTrades[i].type === 'SL') {
+      slSeguidos++;
+    } else if (tradingTrades[i].type === 'TP') {
+      break; 
+    }
+  }
+
+  // Filtrar operaciones ocurridas en la semana en curso para detectar Drawdown Semanal
+  tradingTrades.forEach(t => {
+    const f = parsearFechaTrade(t.timestampRaw || t.date);
+    if (obtenerNumeroSemana(f) === semanaActual && f.getFullYear() === añoActual) {
+      if (t.type === 'TP') balanceSemanal += t.amount;
+      else if (t.type === 'SL') balanceSemanal -= t.amount;
+    }
+  });
+
+  return {
+    slSeguidos: slSeguidos,
+    semanaEnNegativo: balanceSemanal < 0
+  };
+}
+
+function loadData() {
+  try {
+    document.getElementById('asset').innerHTML = cfdAssetsHtml;
+
+    var localAccs = localStorage.getItem('playbook_accounts');
+    if (localAccs) {
+      accounts = JSON.parse(localAccs);
+    } else {
+      accounts = [];
+      localStorage.setItem('playbook_accounts', JSON.stringify(accounts));
+    }
+
+    var localDlc = localStorage.getItem('tradeledger_dlc');
+    if (localDlc) {
+      dlcReports = JSON.parse(localDlc);
+    }
+    
+    accounts.forEach(function(a) { if(!a.trades) a.trades = []; });
+    if(accounts.length > 0 && !focusedAccountId) focusedAccountId = accounts[0].id;
+    
+    renderChecklist();
+    updateLogic();
+    setupPasteFeature();
+  } catch(e) {
+    console.error("Error cargando la aplicación: ", e);
+  }
+}
+
+function saveAccountsToLocal() {
+  localStorage.setItem('playbook_accounts', JSON.stringify(accounts));
+}
+
+function toggleAccordion(contentId, btnId) {
+  var content = document.getElementById(contentId);
+  var btn = document.getElementById(btnId);
+  if(content) content.classList.toggle('open');
+  if(btn) btn.classList.toggle('open');
+}
+
+function toggleMode() {
+  var modeBtn = document.getElementById('modeBtn');
+  var asset = document.getElementById('asset');
+  var optNy = document.getElementById('opt-ny');
+  var optAsia = document.getElementById('opt-asia');
+  var stoploss = document.getElementById('stoploss');
+  var tableUnitHeader = document.getElementById('tableUnitHeader');
+
+  if (currentMode === 'cfd') {
+    currentMode = 'futures';
+    modeBtn.innerText = '📈 Futuros';
+    asset.innerHTML = futuresAssetsHtml;
+    optNy.innerText = 'RTH';
+    optAsia.innerText = 'ETH';
+    stoploss.placeholder = 'Ticks';
+    tableUnitHeader.innerText = 'Contratos';
+  } else if (currentMode === 'futures') {
+    currentMode = 'stocks';
+    modeBtn.innerText = '🏢 Stocks';
+    asset.innerHTML = stocksAssetsHtml;
+    optNy.innerText = 'NY';
+    optAsia.innerText = 'Pre/Post';
+    stoploss.placeholder = 'Dólares';
+    tableUnitHeader.innerText = 'Acciones';
+  } else {
+    currentMode = 'cfd';
+    modeBtn.innerText = '📊 CFD';
+    asset.innerHTML = cfdAssetsHtml;
+    optNy.innerText = 'NY';
+    optAsia.innerText = 'Asia';
+    stoploss.placeholder = 'Pips / puntos';
+    tableUnitHeader.innerText = 'Lotes';
+  }
+  stoploss.value = '';
+  clearResultsTable();
+}
+
+function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+function openFullPanel(id) {
+  document.getElementById(id).style.display = 'flex';
+  if(id === 'viewAccountsPanel') renderFullPanelAccounts();
+}
+function closeFullPanel(id) { document.getElementById(id).style.display = 'none'; }
+
+function returnToDashboardFromDetails() {
+  closeFullPanel('individualAccountPanel');
+  closeFullPanel('viewAccountsPanel');
+}
+
+function openDlcPanel() {
+  var today = new Date();
+  var dd = String(today.getDate()).padStart(2, '0');
+  var mm = String(today.getMonth() + 1).padStart(2, '0');
+  var yyyy = today.getFullYear();
+  currentDlcDateStr = dd + '/' + mm + '/' + yyyy;
+  
+  document.getElementById('dlcPanelTitle').innerText = "Daily Report Card — " + currentDlcDateStr;
+  
+  document.getElementById('dlcContext').value = '';
+  document.getElementById('dlcExecution').value = '';
+  document.getElementById('dlcMindset').value = '';
+  clearDlcImage();
+
+  renderDlcHistory();
+  openFullPanel('dlcPanel');
+}
+
+function triggerFileInput() {
+  document.getElementById('dlcFileInput').click();
+}
+
+function handleFileInput(e) {
+  if (e.target.files && e.target.files[0]) {
+    handleDlcFile(e.target.files[0]);
+  }
+}
+
+function setupPasteFeature() {
+  window.addEventListener('paste', function(e) {
+    if (document.getElementById('dlcPanel').style.display === 'flex') {
+      var items = (e.clipboardData || e.originalEvent.clipboardData).items;
+      for (var i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') === 0) {
+          var blob = items[i].getAsFile();
+          handleDlcFile(blob);
+          break;
+        }
+      }
+    }
+  });
+}
+
+function handleDlcFile(file) {
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(event) {
+    currentDlcImageData = event.target.result;
+    var img = document.getElementById('pastePreview');
+    var prompt = document.getElementById('pastePrompt');
+    img.src = currentDlcImageData;
+    img.style.display = 'block';
+    prompt.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearDlcImage() {
+  currentDlcImageData = '';
+  var img = document.getElementById('pastePreview');
+  var prompt = document.getElementById('pastePrompt');
+  img.src = '';
+  img.style.display = 'none';
+  prompt.style.display = 'block';
+}
+
+function saveCurrentDlc() {
+  var context = document.getElementById('dlcContext').value.trim();
+  var execution = document.getElementById('dlcExecution').value.trim();
+  var mindset = document.getElementById('dlcMindset').value.trim();
+
+  if(!context && !execution && !mindset && !currentDlcImageData) {
+    return alert("Escribe algo o ingresa una captura antes de guardar el reporte.");
+  }
+
+  var report = {
+    id: Date.now().toString(),
+    date: currentDlcDateStr,
+    context: context,
+    execution: execution,
+    mindset: mindset,
+    image: currentDlcImageData
+  };
+
+  dlcReports.unshift(report);
+  localStorage.setItem('tradeledger_dlc', JSON.stringify(dlcReports));
+  
+  document.getElementById('dlcContext').value = '';
+  document.getElementById('dlcExecution').value = '';
+  document.getElementById('dlcMindset').value = '';
+  clearDlcImage();
+  
+  renderDlcHistory();
+  alert("¡Daily Report Card guardado exitosamente!");
+}
+
+function renderDlcHistory() {
+  var container = document.getElementById('dlcHistoryContainer');
+  if(!container) return;
+  if(dlcReports.length === 0) {
+    container.innerHTML = '<p style="text-align:center; font-size:0.85rem; color:var(--muted); padding:20px;">No hay reportes anteriores guardados.</p>';
+    return;
+  }
+  var html = '';
+  dlcReports.forEach(function(rep) {
+    var previewText = rep.context || rep.execution || "Ver gráfico e información adjunta...";
+    var hasImgIndicator = rep.image ? ' 🖼️' : '';
+    html += '<div class="dlc-history-card" onclick="viewSpecificDlc(\'' + rep.id + '\')">' +
+        '<h4><span>📅 ' + rep.date + '</span>' + hasImgIndicator + '</h4>' +
+        '<p>' + previewText + '</p>' +
+      '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function viewSpecificDlc(id) {
+  var rep = dlcReports.find(function(r) { return r.id === id; });
+  if(!rep) return;
+  
+  document.getElementById('dlcContext').value = rep.context || '';
+  document.getElementById('dlcExecution').value = rep.execution || '';
+  document.getElementById('dlcMindset').value = rep.mindset || '';
+  
+  if (rep.image) {
+    currentDlcImageData = rep.image;
+    var img = document.getElementById('pastePreview');
+    var prompt = document.getElementById('pastePrompt');
+    img.src = rep.image;
+    img.style.display = 'block';
+    prompt.style.display = 'none';
+  } else {
+    clearDlcImage();
+  }
+}
+
+function saveNewAccount() {
+  var name = document.getElementById('accName').value.trim() || 'Sin Nombre';
+  var type = document.getElementById('accType').value;
+  var baseRisk = parseFloat(document.getElementById('accBaseRisk').value) || 1.0;
+  var maxDD = parseFloat(document.getElementById('accMaxDD').value) || 10;
+  var dailyDD = parseFloat(document.getElementById('accDailyDD').value) || 5;
+  var initBalance = parseFloat(document.getElementById('accInitBal').value) || 100000;
+  var currBalance = parseFloat(document.getElementById('accCurrBal').value) || 100000;
+
+  var newAcc = { id: Date.now().toString(), name: name, type: type, baseRisk: baseRisk, maxDD: maxDD, dailyDD: dailyDD, initBalance: initBalance, currBalance: currBalance, checked: true, trades: [] };
+  accounts.push(newAcc);
+  focusedAccountId = newAcc.id;
+  saveAccountsToLocal();
+  renderChecklist();
+  updateLogic();
+  closeModal('addAccountModal');
+  
+  document.getElementById('accName').value = '';
+  document.getElementById('accInitBal').value = '';
+  document.getElementById('accCurrBal').value = '';
+}
+
+function renderChecklist() {
+  var container = document.getElementById('accountChecklist');
+  if(!container) return;
+  if(accounts.length === 0) {
+    container.innerHTML = '<span style="color:var(--muted); font-size:0.8rem; padding:4px;">No hay cuentas.</span>';
+    return;
+  }
+  
+  var html = '';
+  accounts.forEach(function(acc) {
+    var bgStyle = focusedAccountId === acc.id ? 'background:rgba(46,170,220,0.08); font-weight:700;' : '';
+    var isChecked = acc.checked ? 'checked' : '';
+    html += '<div class="account-checkbox-item" style="' + bgStyle + '">' +
+      '<input type="checkbox" id="chk-' + acc.id + '" ' + isChecked + ' onchange="toggleAccountChecked(\'' + acc.id + '\')" />' +
+      '<span onclick="focusAccount(\'' + acc.id + '\')" style="flex:1; display:flex; justify-content:space-between; align-items:center;">' +
+        '<span>' + acc.name + ' <small style="color:var(--muted)">(' + acc.type + ')</small></span>' +
+        '<strong style="font-size:0.8rem;">$' + acc.currBalance.toLocaleString([], {minimumFractionDigits: 2}) + '</strong>' +
+      '</span>' +
+    '</div>';
+  });
+  container.innerHTML = html;
+  
+  var checkedCount = accounts.filter(function(a){ return a.checked; }).length;
+  document.getElementById('accordionTitle').innerText = checkedCount > 0 ? "Cuentas activas (" + checkedCount + " seleccionadas)" : "Seleccionar cuentas";
+}
+
+function toggleAccountChecked(id) {
+  var acc = accounts.find(function(a){ return a.id === id; });
+  if(acc) acc.checked = !acc.checked;
+  saveAccountsToLocal();
+  renderChecklist();
+  clearResultsTable();
+}
+
+function focusAccount(id) {
+  focusedAccountId = id;
+  renderChecklist();
+  updateLogic();
+}
+
+function getAccountStats(acc) {
+  var tradingTrades = acc.trades ? acc.trades.filter(function(t){ return !t.isCashflow; }) : [];
+  if (tradingTrades.length === 0) return { winrate: 0, profitFactor: "0.00", count: 0 };
+  
+  var wins = tradingTrades.filter(function(t){ return t.type === 'TP'; });
+  var losses = tradingTrades.filter(function(t){ return t.type === 'SL'; });
+  var totalGain = wins.reduce(function(sum, t){ return sum + t.amount; }, 0);
+  var totalLoss = losses.reduce(function(sum, t){ return sum + t.amount; }, 0);
+  
+  return { 
+    winrate: Math.round((wins.length / tradingTrades.length) * 100), 
+    profitFactor: totalLoss > 0 ? (totalGain / totalLoss).toFixed(2) : (totalGain > 0 ? "MAX" : "0.00"), 
+    count: tradingTrades.length 
+  };
+}
+
+function renderFullPanelAccounts() {
+  var grid = document.getElementById('panelAccountsGrid');
+  if(!grid) return;
+  if(accounts.length === 0) {
+    grid.innerHTML = '<p style="text-align:center; color:var(--muted); padding:40px;">No tienes cuentas creadas.</p>';
+    return;
+  }
+  
+  var html = '';
+  accounts.forEach(function(acc) {
+    var stats = getAccountStats(acc);
+    html += '<div class="account-card-item" onclick="openIndividualAccountPanel(\'' + acc.id + '\')">' +
+        '<div class="account-card-top">' +
+          '<div class="account-card-meta">' +
+            '<h3>' + acc.name + '</h3>' +
+            '<span>' + acc.type + '</span>' +
+          '</div>' +
+          '<div class="account-card-balance">$' + acc.currBalance.toLocaleString([], {minimumFractionDigits: 2}) + '</div>' +
+        '</div>' +
+        '<div class="account-card-metrics">' +
+          '<div><small>Inicial</small><strong>$' + acc.initBalance.toLocaleString() + '</strong></div>' +
+          '<div><small>Riesgo Base</small><strong>' + acc.baseRisk + '%</strong></div>' +
+          '<div><small>Winrate</small><strong style="color:var(--neutral)">' + stats.winrate + '%</strong></div>' +
+          '<div><small>PF</small><strong style="color:var(--warn)">' + stats.profitFactor + '</strong></div>' +
+        '</div>' +
+      '</div>';
+  });
+  grid.innerHTML = html;
+}
+
+function openIndividualAccountPanel(id) {
+  closeFullPanel('viewAccountsPanel');
+  var acc = accounts.find(function(a){ return a.id === id; });
+  if(!acc) return;
+  document.getElementById('indPanelTitle').innerText = "Gestión Dashboard: " + acc.name;
+  renderIndividualAccountDetails(acc);
+  openFullPanel('individualAccountPanel');
+}
+
+function renderIndividualAccountDetails(acc) {
+  var stats = getAccountStats(acc);
+  var container = document.getElementById('individualAccountContent');
+  if(!container) return;
+  
+  var tradesHtml = '';
+  if (acc.trades && acc.trades.length > 0) {
+    acc.trades.forEach(function(t) {
+      var marker = t.isCashflow ? '💼 ' + t.type : '🛒 ' + t.type + ' · ' + t.asset;
+      var cStyle = (t.type==='SL'||t.type==='WITHDRAW') ? 'var(--danger)' : 'var(--profit)';
+      var sign = (t.type==='SL'||t.type==='WITHDRAW') ? '-' : '+';
+      tradesHtml += '<div class="acc-trade-pill">' +
+        '<span>' + t.date + ' · <strong>' + marker + '</strong></span>' +
+        '<span style="font-weight:800; color:' + cStyle + '">' +
+          sign + '$' + t.amount.toLocaleString([], {minimumFractionDigits:2}) +
+        '</span>' +
+      '</div>';
+    });
+  } else {
+    tradesHtml = '<div style="color:var(--muted); text-align:center; padding:12px;">Sin operaciones históricas.</div>';
+  }
+
+  container.innerHTML = '<div class="detail-view-layout">' +
+      '<div>' +
+        '<div class="dash-stats-row">' +
+          '<div class="dash-stat-box" style="border-left: 4px solid var(--neutral);">' +
+            '<label>WINRATE</label>' +
+            '<span style="color: var(--neutral);">' + stats.winrate + '%</span>' +
+          '</div>' +
+          '<div class="dash-stat-box" style="border-left: 4px solid var(--warn);">' +
+            '<label>PROFIT FACTOR</label>' +
+            '<span style="color: var(--warn);">' + stats.profitFactor + '</span>' +
+          '</div>' +
+        '</div>' +
+
+        '<div class="account-card-metrics" style="grid-template-columns:1fr 1fr; padding:16px; gap:12px;">' +
+          '<div><small>Balance Inicial</small><strong>$' + acc.initBalance.toLocaleString() + '</strong></div>' +
+          '<div><small>Balance Actual</small><strong>$' + acc.currBalance.toLocaleString() + '</strong></div>' +
+          '<div><small>Max Drawdown Permitido</small><strong style="color:var(--danger)">' + acc.maxDD + '%</strong></div>' +
+          '<div><small>Operaciones Totales</small><strong>' + stats.count + '</strong></div>' +
+        '</div>' +
+
+        '<div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin-top:12px; display:flex; flex-direction:column; gap:10px;">' +
+          '<div class="grid-2">' +
+            '<div class="input-group"><label>Riesgo %</label><input type="number" id="inp-br-' + acc.id + '" value="' + acc.baseRisk + '" onchange="updateParam(\'' + acc.id + '\',\'baseRisk\',this.value)"/></div>' +
+            '<div class="input-group"><label>Max DD %</label><input type="number" id="inp-md-' + acc.id + '" value="' + acc.maxDD + '" onchange="updateParam(\'' + acc.id + '\',\'maxDD\',this.value)"/></div>' +
+          '</div>' +
+          '<div class="grid-2">' +
+            '<div class="input-group"><label>DD Diario %</label><input type="number" id="inp-dd-' + acc.id + '" value="' + acc.dailyDD + '" onchange="updateParam(\'' + acc.id + '\',\'dailyDD\',this.value)"/></div>' +
+            '<div class="input-group"><label>Balance Inicial ($)</label><input type="number" id="inp-ib-' + acc.id + '" value="' + acc.initBalance + '" onchange="updateParam(\'' + acc.id + '\',\'initBalance\',this.value)"/></div>' +
+          '</div>' +
+        '</div>' +
+
+        '<div style="background:#fff; border:1px solid var(--border); border-radius:12px; padding:16px; margin-top:12px;">' +
+          '<h4 style="font-size:0.85rem; color:var(--muted); margin-bottom:6px;">Movimientos de Caja</h4>' +
+          '<div class="action-bar-cash">' +
+            '<button class="btn-cash withdraw" onclick="openCashflowModal(\'' + acc.id + '\', \'WITHDRAW\')">➖ Retiro</button>' +
+            '<button class="btn-cash deposit" onclick="openCashflowModal(\'' + acc.id + '\', \'DEPOSIT\')">➕ Depósito</button>' +
+          '</div>' +
+        '</div>' +
+        '<button class="btn btn-secondary" style="color:var(--danger); margin-top:12px;" onclick="deleteAccount(\'' + acc.id + '\')">❌ Eliminar Cuenta</button>' +
+      '</div>' +
+
+      '<div>' +
+        '<div class="spline-chart-box" id="splineChartContainer-' + acc.id + '"></div>' +
+        '<div id="chartTooltip-' + acc.id + '" class="chart-tooltip"></div>' +
+
+        '<div class="acc-trades-accordion">' +
+          '<div class="acc-trades-acc-btn" id="accTradesBtn" onclick="toggleAccordion(\'accTradesListContent\', \'accTradesBtn\')">' +
+            '<span>Ver Historial de Operaciones / Caja</span>' +
+            '<svg class="accordion-arrow-icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>' +
+          '</div>' +
+          '<div class="acc-trades-acc-content" id="accTradesListContent">' + tradesHtml + '</div>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+    
+  setTimeout(function(){ drawSplineChart(acc); }, 50);
+}
+
+function updateParam(id, key, val) {
+  var acc = accounts.find(function(a){ return a.id === id; });
+  if(acc) { acc[key] = parseFloat(val) || 0; saveAccountsToLocal(); renderChecklist(); updateLogic(); }
+}
+
+function openCashflowModal(accId, type) {
+  document.getElementById('cashflowAccId').value = accId;
+  document.getElementById('cashflowType').value = type;
+  document.getElementById('cashflowModalTitle').innerText = type === 'WITHDRAW' ? "Registrar Retiro" : "Registrar Depósito";
+  document.getElementById('cashflowAmount').value = '';
+  openModal('cashflowModal');
+}
+
+function commitCashflow() {
+  var id = document.getElementById('cashflowAccId').value;
+  var type = document.getElementById('cashflowType').value;
+  var amount = parseFloat(document.getElementById('cashflowAmount').value);
+  if(isNaN(amount) || amount <= 0) return alert("Monto no válido");
+  
+  var acc = accounts.find(function(a){ return a.id === id; });
+  if(!acc) return;
+  if(type === 'WITHDRAW' && amount > acc.currBalance) return alert("Fondos insuficientes");
+  
+  acc.currBalance = round2(type === 'WITHDRAW' ? acc.currBalance - amount : acc.currBalance + amount);
+  acc.trades.unshift({
+    date: new Date().toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}),
+    timestampRaw: new Date().toISOString(),
+    asset: 'Caja', session: 'Caja', type: type, amount: amount, isCashflow: true
+  });
+  
+  saveAccountsToLocal(); renderChecklist(); updateLogic(); closeModal('cashflowModal');
+  renderIndividualAccountDetails(acc);
+}
+
+function drawSplineChart(acc) {
+  var container = document.getElementById('splineChartContainer-' + acc.id);
+  if(!container) return;
+
+  var pointsData = [{ balance: acc.initBalance, pct: 0, dayDelta: 0, label: 'Inicial' }];
+  var current = acc.initBalance;
+  
+  var chronological = (acc.trades ? [].concat(acc.trades) : []).reverse();
+  chronological.forEach(function(t) {
+    var delta = t.amount;
+    if (t.type === 'SL' || t.type === 'WITHDRAW') delta = -t.amount;
+    current = round2(current + delta);
+    var cumulativePct = ((current - acc.initBalance) / acc.initBalance) * 100;
+    pointsData.push({
+      balance: current,
+      pct: round2(cumulativePct),
+      dayDelta: delta,
+      label: t.isCashflow ? t.type : t.type + " (" + t.asset + ")"
+    });
+  });
+
+  var width = container.clientWidth || 550;
+  var height = 320;
+  var pL = 75; 
+  var pR = 85; 
+  var pT = 30; 
+  var pB = 40;
+
+  var floorBalance = round2(acc.initBalance * (1 - (acc.maxDD / 100)));
+  
+  var balancesArray = pointsData.map(function(d){ return d.balance; });
+  var maxV = Math.max.apply(null, balancesArray.concat([acc.initBalance])) * 1.005;
+  var minV = floorBalance;
+
+  if (Math.min.apply(null, balancesArray) < minV) {
+    minV = Math.min.apply(null, balancesArray) * 0.995;
+  }
+  
+  var range = maxV - minV || 100;
+
+  var mapX = function(i) { return pL + (i / (pointsData.length - 1 || 1)) * (width - pL - pR); };
+  var mapY = function(v) { return height - pB - ((v - minV) / range) * (height - pT - pB); };
+
+  var coords = pointsData.map(function(d, i) { return { x: mapX(i), y: mapY(d.balance), data: d }; });
+
+  var pathD = coords.length ? "M " + coords[0].x + " " + coords[0].y : '';
+  for(var i = 0; i < coords.length - 1; i++) {
+    var cpX1 = (coords[i].x + coords[i+1].x) / 2;
+    var cpY1 = coords[i].y;
+    var cpX2 = (coords[i].x + coords[i+1].x) / 2;
+    var cpY2 = coords[i+1].y;
+    pathD += " C " + cpX1 + " " + cpY1 + ", " + cpX2 + " " + cpY2 + ", " + coords[i+1].x + " " + coords[i+1].y;
+  }
+
+  var nodesHtml = '';
+  coords.forEach(function(c) {
+    nodesHtml += '<circle cx="' + c.x + '" cy="' + c.y + '" r="5" fill="var(--neutral)" class="spline-node-circle" ' +
+      'onmouseenter="showTooltip(event, \'' + acc.id + '\', \'' + c.data.pct + '\', \'' + c.data.dayDelta + '\', \'' + c.data.balance + '\')" ' +
+      'onmouseleave="hideTooltip()">' +
+    '</circle>';
+  });
+
+  var svgContent = '<svg width="100%" height="100%" style="overflow:visible;">' +
+      '<line x1="' + pL + '" y1="' + mapY(acc.initBalance) + '" x2="' + (width - pR) + '" y2="' + mapY(acc.initBalance) + '" class="spline-init-dash" />' +
+      '<line x1="' + pL + '" y1="' + mapY(floorBalance) + '" x2="' + (width - pR) + '" y2="' + mapY(floorBalance) + '" class="spline-floor-line" />' +
+      '<text x="' + (width - pR + 6) + '" y="' + (mapY(floorBalance) + 4) + '" fill="var(--danger)" font-size="9" font-weight="800">MAX DD LIMIT</text>' +
+      (coords.length > 1 ? '<path d="' + pathD + '" class="spline-path-line" />' : '') +
+      '<text x="' + (coords[0].x - 6) + '" y="' + (coords[0].y + 4) + '" fill="var(--muted)" font-size="10" font-weight="700" text-anchor="end">$' + acc.initBalance.toLocaleString() + '</text>' +
+      '<text x="' + (coords[coords.length-1].x + 8) + '" y="' + (coords[coords.length-1].y + 4) + '" fill="var(--text)" font-size="11" font-weight="800">$' + acc.currBalance.toLocaleString() + '</text>' +
+      nodesHtml +
+    '</svg>';
+  container.innerHTML = svgContent;
+}
+
+function showTooltip(e, accId, pct, dayDelta, currentBal) {
+  var tooltip = document.getElementById('chartTooltip-' + accId);
+  if(!tooltip) return;
+  
+  var deltaVal = parseFloat(dayDelta);
+  var colorDelta = deltaVal >= 0 ? 'var(--profit)' : 'var(--danger)';
+  var sign = deltaVal >= 0 ? '+' : '';
+
+  tooltip.innerHTML = '<span>Rendimiento Acum: <strong>' + (pct >= 0 ? '+' : '') + pct + '%</strong></span>' +
+    '<span>Resultado Trade: <strong style="color:' + colorDelta + '">' + sign + '$' + deltaVal.toLocaleString() + '</strong></span>' +
+    '<span style="font-size:0.7rem; color:var(--muted); border-top:1px solid #333; margin-top:4px; padding-top:4px;">Balance: $' + parseFloat(currentBal).toLocaleString() + '</span>';
+  tooltip.style.opacity = '1';
+  
+  var box = e.currentTarget.getBoundingClientRect();
+  var containerBox = e.currentTarget.closest('.spline-chart-box').getBoundingClientRect();
+  
+  tooltip.style.left = ((box.left - containerBox.left) + 12) + "px";
+  tooltip.style.top = ((box.top - containerBox.top) - 50) + "px";
+}
+
+function hideTooltip() {
+  document.querySelectorAll('.chart-tooltip').forEach(function(tooltip) {
+    tooltip.style.opacity = '0';
+  });
+}
+
+function deleteAccount(id) {
+  if(confirm("¿Eliminar de forma permanente esta cuenta del sistema?")) {
+    accounts = accounts.filter(function(a){ return a.id !== id; });
+    if(focusedAccountId === id) focusedAccountId = accounts.length > 0 ? accounts[0].id : null;
+    saveAccountsToLocal(); closeFullPanel('individualAccountPanel'); openFullPanel('viewAccountsPanel'); renderChecklist(); updateLogic();
+  }
+}
+
+var stageMeta = {
+  p1: { type:'profit', badge:'Etapa 1', title:'Construcción', rules:['⚡ Máxima pérdida semanal permitida: 2.5%.'], tip:'Protege tu cuenta base.' },
+  p2: { type:'profit', badge:'Etapa 2', title:'Gestión de ganancias', rules:['⚡ Si cedes ganancias de +5% a +3.5%, reduce riesgo al 50%.'], tip:'Defensa de caja mandatoria.' },
+  p3: { type:'profit', badge:'Etapa 3', title:'Maximización', rules:['⚡ Categoría A+ puede incrementarse a 2% de riesgo.'], tip:'Escalabilidad pura.' },
+  d1: { type:'drawdown', badge:'Etapa 1 DD', title:'Alerta Inicial', rules:['⚡ Control exhaustivo de pérdidas.'], tip:'Reduce exposición.' },
+  d2: { type:'drawdown', badge:'Etapa 2 DD', title:'Protección Estricta', rules:['⚡ Riesgo mutilado estricto al 50%.'], tip:'Prioridad absoluta: Sobrevivir.' },
+  d3: { type:'drawdown', badge:'Etapa 3 DD', title:'Congelamiento', rules:['⚡ Operaciones pausadas o riesgo marginal.'], tip:'Autocontrol psicológico severo.' }
+};
+
+function buildMap(baseRisk, mult) {
+  return { "A+": round2(baseRisk*1.5*mult), "A": round2(baseRisk*1.0*mult), "B+": round2(baseRisk*0.8*mult), "B": round2(baseRisk*0.5*mult), "C": 0 };
+}
+
+function evaluateAccountPlaybook(acc, globalCategory) {
+  var percent = ((acc.currBalance - acc.initBalance) / acc.initBalance) * 100;
+  var factor = acc.maxDD / 10;
+  var state = {};
+
+  // Escaneo automático del historial para tomar decisiones algorítmicas
+  var autoMetricas = calcularMetricasAutomaticas(acc);
+  var esInestableMente = document.getElementById('unstableMoodSwitch').checked;
+
+  if (percent > 10*factor) state = { stageKey:"p3", stageName:"🚀 Profit Etapa 3", cssClass:"status-profit", riskMap:buildMap(acc.baseRisk,1), showPsych:false, reasons:["Maximización"] };
+  else if (percent >= 5*factor) state = { stageKey:"p2", stageName:"📈 Profit Etapa 2", cssClass:"status-profit", riskMap:buildMap(acc.baseRisk,1), showPsych:false, reasons:["Defensa de balance"] };
+  else if (percent >= 0) state = { stageKey:"p1", stageName:"🔹 Profit Etapa 1", cssClass:"status-neutral", riskMap:buildMap(acc.baseRisk,1), showPsych:false, reasons:["Construcción estándar"] };
+  else if (percent >= -5.5*factor) state = { stageKey:"d1", stageName:"🔻 DD Etapa 1", cssClass:"status-neutral", riskMap:buildMap(acc.baseRisk,1), showPsych:false, reasons:["Zona negativa controlada"] };
+  else if (percent >= -6.5*factor) state = { stageKey:"d2", stageName:"⚠️ DD Etapa 2", cssClass:"status-warning", riskMap:buildMap(acc.baseRisk,0.5), showPsych:false, reasons:["Riesgo mutilado al 50%"] };
+  else state = { stageKey:"d3", stageName:"🛑 DD Etapa 3", cssClass:"status-drawdown", riskMap:{ "A+":0.25, "A":0, "B+":0, "B":0, "C":0 }, showPsych:true, reasons:["Bloqueo preventivo"] };
+
+  // Gestión de riesgo dinámica basada en el historial automático
+  if (autoMetricas.semanaEnNegativo && percent >= 0) {
+    // Si la cuenta está en profit global pero la semana va en negativo (Profit Retroceso)
+    state.riskMap = buildMap(acc.baseRisk, 0.75); // Mitigación preventiva leve
+    state.reasons = ["Retroceso semanal detectado en automático"];
+  }
+
+  var finalRisk = state.riskMap[globalCategory] || 0;
+  var r = [].concat(state.reasons);
+
+  // Regla automática de SL Seguidos detectada en el background
+  if (autoMetricas.slSeguidos >= 2) {
+    finalRisk *= 0.50; // Corta el riesgo a la mitad de forma obligatoria
+    r.push("Racha de " + autoMetricas.slSeguidos + " SL detectada");
+  }
+
+  // Switch cualitativo manual (Decisión tuya)
+  if(esInestableMente) { 
+    finalRisk *= 0.25; 
+    r.push("Inestabilidad emocional (-75%)"); 
+  }
+  
+  if(currentSession==='asia') { 
+    finalRisk *= 0.5; 
+    r.push("Sesión ETH (-50%)"); 
+  }
+  
+  // Bloqueo total si la racha rompe los parámetros aceptables de resiliencia
+  if(autoMetricas.slSeguidos >= 3) { 
+    finalRisk = 0; 
+    state.stageName = "🛑 Pausa Semanal"; 
+    r = ["Suspensión por racha crítica de pérdidas"]; 
+  }
+
+  return { stageKey:state.stageKey, stageName:state.stageName, cssClass:state.cssClass, showPsych:state.showPsych || esInestableMente, finalRiskPercent:round2(finalRisk), reasons:r.join(" · "), percent:percent };
+}
+
+function updateLogic() {
+  var category = document.getElementById('category').value;
+
+  var focusedAcc = accounts.find(function(a){ return a.id === focusedAccountId; });
+  if(!focusedAcc) return;
+
+  document.getElementById('focusedAccountTitle').innerText = focusedAcc.name;
+  var res = evaluateAccountPlaybook(focusedAcc, category);
+
+  document.getElementById('stageName').innerText = res.stageName;
+  document.getElementById('stagePct').innerText = (res.percent >= 0 ? '+' : '') + res.percent.toFixed(2) + "%";
+  document.getElementById('stageReason').innerText = res.reasons;
+  document.getElementById('stateCard').className = "state-card " + res.cssClass;
+  document.getElementById('psychAlert').style.display = res.showPsych ? "block" : "none";
+
+  document.querySelectorAll('.seg-line, .chart-node').forEach(function(el) {
+    el.classList.remove('lit'); el.classList.add('dim');
+  });
+  
+  var level = 1;
+  if(res.stageKey === 'p1' || res.stageKey === 'd1') level = 1;
+  else if(res.stageKey === 'p2' || res.stageKey === 'd2') level = 2;
+  else if(res.stageKey === 'p3' || res.stageKey === 'd3') level = 3;
+  
+  var prefix = (res.stageKey.indexOf('p') === 0) ? 'p' : 'd';
+  for(var i=1; i<=level; i++) {
+    var nodeEl = document.getElementById('node-' + prefix + i);
+    if(nodeEl) { nodeEl.classList.remove('dim'); nodeEl.classList.add('lit'); }
+  }
+  
+  var meta = stageMeta[res.stageKey];
+  if(meta) {
+    var b = document.getElementById('detailBadge'); b.style.display='inline-block'; b.innerText=meta.badge;
+    document.getElementById('detailTitle').innerText = meta.title;
+    document.getElementById('detailList').innerHTML = meta.rules.map(function(r){ return '<li>'+r+'</li>'; }).join('');
+    document.getElementById('detailTip').innerText = meta.tip;
+  }
+}
+
+function toggleSession() {
+  currentSession = currentSession === 'ny' ? 'asia' : 'ny';
+  var pill = document.getElementById('sessionPill');
+  pill.style.left = currentSession === 'ny' ? '4px' : 'calc(50% + 0px)';
+  document.getElementById('opt-ny').classList.toggle('active', currentSession==='ny');
+  document.getElementById('opt-asia').classList.toggle('active', currentSession==='asia');
+  updateLogic();
+}
+
+function clearResultsTable() {
+  document.getElementById('resultsTableBody').innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Selecciona cuentas y calcula posición.</td></tr>';
+}
+
+function calculate() {
+  var stopLoss = parseFloat(document.getElementById('stoploss').value) || 0;
+  var asset = document.getElementById('asset').value;
+  var category = document.getElementById('category').value;
+
+  var checkedAccs = accounts.filter(function(a){ return a.checked; });
+  var tbody = document.getElementById('resultsTableBody');
+  if(checkedAccs.length === 0 || !stopLoss) return alert("Parámetros incompletos (Verifica cuentas seleccionadas o Stop Loss)");
+
+  tbody.innerHTML = ''; 
+  temporaryCalculatedList = [];
+
+  checkedAccs.forEach(function(acc) {
+    var analysis = evaluateAccountPlaybook(acc, category);
+    var riskAmount = acc.currBalance * (analysis.finalRiskPercent / 100);
+    var divisor = stopLoss * (currentMode==='futures'? (futuresTickValues[asset]||10) : (cfdPipValues[asset]||10));
+    var size = divisor > 0 ? (riskAmount / divisor) : 0;
+    if(analysis.finalRiskPercent <= 0) size = 0;
+
+    var assetSelect = document.getElementById('asset');
+    var assetName = assetSelect.options[assetSelect.selectedIndex] ? assetSelect.options[assetSelect.selectedIndex].text : 'N/A';
+
+    temporaryCalculatedList.push({
+      accountId: acc.id,
+      accountName: acc.name,
+      stageName: analysis.stageName,
+      riskPercent: analysis.finalRiskPercent,
+      riskAmount: Math.round(riskAmount),
+      size: size.toFixed(2),
+      assetName: assetName
+    });
+
+    tbody.innerHTML += '<tr>' +
+        '<td><strong>' + acc.name + '</strong></td>' +
+        '<td>' + analysis.stageName + '</td>' +
+        '<td>' + analysis.finalRiskPercent + '%</td>' +
+        '<td style="color:var(--danger)">$' + Math.round(riskAmount) + '</td>' +
+        '<td style="font-weight:800">' + size.toFixed(2) + '</td>' +
+      '</tr>';
+  });
+}
+
+function registerPendingTrade() {
+  if(temporaryCalculatedList.length === 0) return alert("Primero debes calcular una posición válida.");
+  
+  var tbody = document.getElementById('resultsTableBody');
+  tbody.innerHTML = '';
+
+  temporaryCalculatedList.forEach(function(item, index) {
+    tbody.innerHTML += '<tr class="tr-pending" onclick="openOutcomeModalFromPending(' + index + ')" title="Haz clic aquí para resolver este trade y poner el resultado final">' +
+        '<td><strong>' + item.accountName + '</strong></td>' +
+        '<td><span class="status-badge-pending">⏳ PENDIENTE</span></td>' +
+        '<td>' + item.riskPercent + '%</td>' +
+        '<td style="color:var(--danger)">$' + item.riskAmount + '</td>' +
+        '<td style="font-weight:800; color:var(--warn);">' + item.size + ' <small style="font-size:10px; font-weight:400; display:block;">(Hacer clic para cerrar)</small></td>' +
+      '</tr>';
+  });
+}
+
+function openOutcomeModalFromPending(index) {
+  var tradeData = temporaryCalculatedList[index];
+  currentResolvingTrade = Object.assign({}, tradeData, { listIndex: index });
+
+  selectOutcome('TP');
+  
+  var container = document.getElementById('closureAccountsContainer');
+  container.innerHTML = '<div style="background:var(--neutral-bg); padding:10px; border-radius:8px; border:1px solid #bcd; margin-bottom:8px; font-size:0.85rem;">' +
+      '<strong>Cuenta:</strong> ' + tradeData.accountName + '<br>' +
+      '<strong>Activo:</strong> ' + tradeData.assetName + '<br>' +
+      '<strong>Sizing Operado:</strong> ' + tradeData.size +
+    '</div>' +
+    '<div class="input-group">' +
+      '<label>Resultado Neto en USD ($)</label>' +
+      '<input type="number" id="close-val-resolving" placeholder="Ej: 1500" min="0" step="any"/>' +
+    '</div>';
+  openModal('closureTradeModal');
+}
+
+function selectOutcome(type) {
+  selectedOutcome = type;
+  document.getElementById('tabTP').className = type === 'TP' ? 'outcome-tab selected-tp' : 'outcome-tab';
+  document.getElementById('tabSL').className = type === 'SL' ? 'outcome-tab selected-sl' : 'outcome-tab';
+}
+
+function commitTradeClosure() {
+  if(!currentResolvingTrade) return;
+
+  var val = parseFloat(document.getElementById('close-val-resolving').value) || 0;
+  var acc = accounts.find(function(a){ return a.id === currentResolvingTrade.accountId; });
+  
+  if(acc) {
+    acc.currBalance = round2(selectedOutcome === 'TP' ? acc.currBalance + val : acc.currBalance - val);
+    
+    acc.trades.unshift({
+      date: new Date().toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'}),
+      timestampRaw: new Date().toISOString(), // Guardamos ISO string real para cálculos temporales precisos
+      asset: currentResolvingTrade.assetName,
+      session: currentSession.toUpperCase(),
+      type: selectedOutcome,
+      amount: val,
+      isCashflow: false
+    });
+
+    saveAccountsToLocal();
+    renderChecklist();
+    updateLogic();
+  }
+
+  temporaryCalculatedList.splice(currentResolvingTrade.listIndex, 1);
+  closeModal('closureTradeModal');
+  currentResolvingTrade = null;
+
+  if(temporaryCalculatedList.length > 0) {
+    var tbody = document.getElementById('resultsTableBody');
+    tbody.innerHTML = '';
+    temporaryCalculatedList.forEach(function(item, index) {
+      tbody.innerHTML += '<tr class="tr-pending" onclick="openOutcomeModalFromPending(' + index + ')" title="Haz clic aquí para resolver este trade">' +
+          '<td><strong>' + item.accountName + '</strong></td>' +
+          '<td><span class="status-badge-pending">⏳ PENDIENTE</span></td>' +
+          '<td>' + item.riskPercent + '%</td>' +
+          '<td style="color:var(--danger)">$' + item.riskAmount + '</td>' +
+          '<td style="font-weight:800; color:var(--warn);">' + item.size + ' <small style="font-size:10px; font-weight:400; display:block;">(Hacer clic para cerrar)</small></td>' +
+        '</tr>';
+    });
+  } else {
+    clearResultsTable();
+  }
+}
+
+function toggleTheme() { document.body.classList.toggle('dark-mode'); }
+
+window.addEventListener('DOMContentLoaded', loadData);
+</script>
+</body>
+</html>
